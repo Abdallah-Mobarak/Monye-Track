@@ -42,7 +42,7 @@
 
 ```bash
 # 1) Clone the repo
-git clone https://github.com/<your-username>/Monye-Track.git
+git clone https://github.com/Abdallah-Mobarak/Monye-Track.git
 cd Monye-Track
 
 # 2) Install dependencies
