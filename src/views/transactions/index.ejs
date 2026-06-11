@@ -1,0 +1,149 @@
+<div class="page-head">
+  <h1>المعاملات</h1>
+</div>
+
+<!-- فورم إضافة معاملة -->
+<section class="panel">
+  <h2>➕ إضافة معاملة</h2>
+  <form action="/transactions" method="POST" class="form-row">
+    <label class="field">
+      <span>النوع</span>
+      <select name="type" id="add-type">
+        <option value="expense">مصروف</option>
+        <option value="income">دخل</option>
+      </select>
+    </label>
+
+    <label class="field">
+      <span>المبلغ</span>
+      <input type="number" name="amount" step="0.01" min="0.01" required placeholder="0.00" />
+    </label>
+
+    <label class="field">
+      <span>التصنيف</span>
+      <select name="category_id" id="add-category">
+        <option value="">— بدون —</option>
+        <% categories.forEach(function(c) { %>
+          <option value="<%= c.id %>" data-type="<%= c.type %>"><%= c.name %></option>
+        <% }); %>
+      </select>
+    </label>
+
+    <label class="field">
+      <span>التاريخ</span>
+      <input type="date" name="occurred_on" value="<%= todayStr %>" required />
+    </label>
+
+    <label class="field field-grow">
+      <span>ملاحظة</span>
+      <input type="text" name="note" maxlength="255" placeholder="تفاصيل المصروف (اختياري)" />
+    </label>
+
+    <button type="submit" class="btn btn-primary">إضافة</button>
+  </form>
+</section>
+
+<!-- الفلاتر -->
+<section class="panel">
+  <form method="GET" action="/transactions" class="filters">
+    <label class="field">
+      <span>الشهر</span>
+      <input type="month" name="month" value="<%= filters.month %>" />
+    </label>
+    <label class="field">
+      <span>النوع</span>
+      <select name="type">
+        <option value="">الكل</option>
+        <option value="expense" <%= filters.type === 'expense' ? 'selected' : '' %>>مصروف</option>
+        <option value="income" <%= filters.type === 'income' ? 'selected' : '' %>>دخل</option>
+      </select>
+    </label>
+    <label class="field">
+      <span>التصنيف</span>
+      <select name="category">
+        <option value="">الكل</option>
+        <% categories.forEach(function(c) { %>
+          <option value="<%= c.id %>" <%= filters.categoryId === c.id ? 'selected' : '' %>><%= c.name %></option>
+        <% }); %>
+      </select>
+    </label>
+    <label class="field field-grow">
+      <span>بحث في الملاحظات</span>
+      <input type="text" name="search" value="<%= filters.search %>" placeholder="كلمة للبحث..." />
+    </label>
+    <button type="submit" class="btn btn-secondary">فلترة</button>
+    <a href="/transactions" class="btn btn-ghost">مسح</a>
+  </form>
+
+  <div class="filter-totals">
+    <span class="pos">الدخل: +<%= h.formatAmount(totals.income) %></span>
+    <span class="neg">المصروفات: -<%= h.formatAmount(totals.expense) %></span>
+    <span>الصافي: <%= h.formatAmount(totals.income - totals.expense) %></span>
+  </div>
+</section>
+
+<!-- الجدول -->
+<section class="panel">
+  <% if (transactions.length === 0) { %>
+    <p class="empty">مفيش معاملات مطابقة. ضيف معاملة جديدة من فوق ☝️</p>
+  <% } else { %>
+    <table class="table">
+      <thead>
+        <tr>
+          <th>التاريخ</th>
+          <th>التصنيف</th>
+          <th>الملاحظة</th>
+          <th>النوع</th>
+          <th class="ta-left">المبلغ</th>
+          <th class="ta-center">إجراءات</th>
+        </tr>
+      </thead>
+      <tbody>
+        <% transactions.forEach(function(t) { %>
+          <tr>
+            <td><%= h.formatDate(t.occurred_on) %></td>
+            <td>
+              <% if (t.category_name) { %>
+                <span class="chip" style="--chip:<%= t.category_color %>"><%= t.category_name %></span>
+              <% } else { %>
+                <span class="muted">—</span>
+              <% } %>
+            </td>
+            <td><%= t.note || '' %></td>
+            <td><span class="badge badge-<%= t.type %>"><%= t.type === 'income' ? 'دخل' : 'مصروف' %></span></td>
+            <td class="ta-left <%= t.type === 'income' ? 'pos' : 'neg' %>">
+              <%= t.type === 'income' ? '+' : '-' %><%= h.formatAmount(t.amount) %>
+            </td>
+            <td class="ta-center actions">
+              <a href="/transactions/<%= t.id %>/edit" class="btn btn-ghost btn-xs">تعديل</a>
+              <form action="/transactions/<%= t.id %>?_method=DELETE" method="POST" class="inline-form"
+                    onsubmit="return confirm('متأكد إنك عايز تمسح المعاملة دي؟');">
+                <button type="submit" class="btn btn-danger btn-xs">حذف</button>
+              </form>
+            </td>
+          </tr>
+        <% }); %>
+      </tbody>
+    </table>
+  <% } %>
+</section>
+
+<script>
+  // إظهار التصنيفات المناسبة للنوع المختار في فورم الإضافة
+  (function () {
+    var typeSel = document.getElementById('add-type');
+    var catSel = document.getElementById('add-category');
+    if (!typeSel || !catSel) return;
+    function filterCats() {
+      var t = typeSel.value;
+      Array.prototype.forEach.call(catSel.options, function (opt) {
+        if (!opt.value) return;
+        var show = opt.getAttribute('data-type') === t;
+        opt.hidden = !show;
+        if (!show && opt.selected) catSel.value = '';
+      });
+    }
+    typeSel.addEventListener('change', filterCats);
+    filterCats();
+  })();
+</script>

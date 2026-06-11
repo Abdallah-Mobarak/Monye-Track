@@ -1,0 +1,27 @@
+<div class="auth-wrap">
+  <div class="auth-card">
+    <h1 class="auth-title">إنشاء حساب جديد</h1>
+    <p class="auth-sub">ابدأ تتبّع مصروفاتك ودخلك في دقيقة.</p>
+
+    <form action="/register" method="POST" class="form">
+      <label class="field">
+        <span>الاسم</span>
+        <input type="text" name="name" value="<%= form.name || '' %>" required autofocus placeholder="عبدالله مبارك" />
+      </label>
+
+      <label class="field">
+        <span>الإيميل</span>
+        <input type="email" name="email" value="<%= form.email || '' %>" required placeholder="you@example.com" />
+      </label>
+
+      <label class="field">
+        <span>كلمة السر</span>
+        <input type="password" name="password" required minlength="6" placeholder="6 أحرف على الأقل" />
+      </label>
+
+      <button type="submit" class="btn btn-primary btn-block">إنشاء الحساب</button>
+    </form>
+
+    <p class="auth-foot">عندك حساب بالفعل؟ <a href="/login">سجّل دخولك</a></p>
+  </div>
+</div>

@@ -1,0 +1,95 @@
+<div class="page-head">
+  <h1 style="border-inline-start: 6px solid <%= goal.color %>; padding-inline-start: 12px;"><%= goal.name %></h1>
+  <a href="/goals" class="btn btn-ghost btn-sm">رجوع للأهداف</a>
+</div>
+
+<!-- ملخص الهدف -->
+<section class="panel">
+  <div class="goal-amounts" style="font-size: 1.3rem;">
+    <strong style="color: <%= goal.color %>"><%= h.formatAmount(progress.saved) %></strong>
+    <span class="muted">/ <%= h.formatAmount(progress.target) %> <%= currentUser.currency %></span>
+  </div>
+
+  <div class="progress" style="height: 16px;">
+    <div class="progress-bar" style="width: <%= progress.percent %>%; background: <%= goal.color %>"></div>
+  </div>
+  <div class="progress-meta">
+    <span><strong><%= progress.percent %>%</strong></span>
+    <% if (!progress.achieved) { %><span class="muted">فاضل <%= h.formatAmount(progress.remaining) %></span><% } %>
+  </div>
+
+  <div class="goal-stats">
+    <% if (progress.achieved) { %>
+      <div class="stat pos">🎉 الهدف اتحقق! مبروك</div>
+    <% } else if (progress.overdue) { %>
+      <div class="stat neg">⏰ عدّى الموعد المستهدف — فاضل <%= h.formatAmount(progress.remaining) %></div>
+    <% } else if (progress.requiredMonthly !== null) { %>
+      <div class="stat">📅 المطلوب: <strong><%= h.formatAmount(progress.requiredMonthly) %></strong> / شهر</div>
+      <div class="stat">⏳ متبقّي: <strong><%= progress.monthsLeft %></strong> شهر (<%= progress.daysLeft %> يوم)</div>
+      <div class="stat">🏁 الموعد: <%= h.formatDate(goal.deadline) %></div>
+    <% } else { %>
+      <div class="stat muted">بدون موعد محدد — حوّش على راحتك</div>
+    <% } %>
+  </div>
+</section>
+
+<!-- إضافة إيداع -->
+<% if (!progress.achieved) { %>
+<section class="panel">
+  <h2>💵 أضف إيداع للهدف</h2>
+  <p class="muted" style="margin-bottom:14px">
+    رصيدك المتاح للادخار:
+    <strong class="<%= balance.available < 0 ? 'neg' : 'pos' %>"><%= h.formatAmount(balance.available) %> <%= currentUser.currency %></strong>
+    — الإيداع هيتخصم منه.
+  </p>
+  <form action="/goals/<%= goal.id %>/contributions" method="POST" class="form-row">
+    <label class="field">
+      <span>المبلغ</span>
+      <input type="number" name="amount" step="0.01" min="0.01" required placeholder="0.00" autofocus />
+    </label>
+    <label class="field">
+      <span>التاريخ</span>
+      <input type="date" name="contributed_on" value="<%= todayStr %>" required />
+    </label>
+    <label class="field field-grow">
+      <span>ملاحظة (اختياري)</span>
+      <input type="text" name="note" maxlength="255" placeholder="من فين الفلوس دي؟" />
+    </label>
+    <button type="submit" class="btn btn-primary">إضافة</button>
+  </form>
+</section>
+<% } %>
+
+<!-- سجل الإيداعات -->
+<section class="panel">
+  <h2>سجل الإيداعات</h2>
+  <% if (contributions.length === 0) { %>
+    <p class="empty">لسه مفيش إيداعات. ضيف أول إيداع وابدأ تقرّب لهدفك 💪</p>
+  <% } else { %>
+    <table class="table">
+      <thead>
+        <tr>
+          <th>التاريخ</th>
+          <th>الملاحظة</th>
+          <th class="ta-left">المبلغ</th>
+          <th class="ta-center">إجراء</th>
+        </tr>
+      </thead>
+      <tbody>
+        <% contributions.forEach(function(c) { %>
+          <tr>
+            <td><%= h.formatDate(c.contributed_on) %></td>
+            <td><%= c.note || '' %></td>
+            <td class="ta-left pos">+<%= h.formatAmount(c.amount) %></td>
+            <td class="ta-center">
+              <form action="/goals/<%= goal.id %>/contributions/<%= c.id %>?_method=DELETE" method="POST" class="inline-form"
+                    onsubmit="return confirm('حذف الإيداع ده؟');">
+                <button type="submit" class="btn btn-danger btn-xs">حذف</button>
+              </form>
+            </td>
+          </tr>
+        <% }); %>
+      </tbody>
+    </table>
+  <% } %>
+</section>

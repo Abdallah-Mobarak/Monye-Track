@@ -1,0 +1,22 @@
+<div class="auth-wrap">
+  <div class="auth-card">
+    <h1 class="auth-title">تسجيل الدخول</h1>
+    <p class="auth-sub">أهلاً بعودتك! ادخل بياناتك عشان تكمّل تتبّع فلوسك.</p>
+
+    <form action="/login" method="POST" class="form">
+      <label class="field">
+        <span>الإيميل</span>
+        <input type="email" name="email" value="<%= form.email || '' %>" required autofocus placeholder="you@example.com" />
+      </label>
+
+      <label class="field">
+        <span>كلمة السر</span>
+        <input type="password" name="password" required placeholder="••••••••" />
+      </label>
+
+      <button type="submit" class="btn btn-primary btn-block">دخول</button>
+    </form>
+
+    <p class="auth-foot">ماعندكش حساب؟ <a href="/register">اعمل حساب جديد</a></p>
+  </div>
+</div>

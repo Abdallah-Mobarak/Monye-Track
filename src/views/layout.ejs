@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title><%= typeof title !== 'undefined' ? title + ' · ' : '' %>Monye Track</title>
+  <!-- يظبط الثيم قبل ما الصفحة ترسم عشان نمنع وميض الخلفية البيضا -->
+  <script>
+    (function () {
+      try {
+        var t = localStorage.getItem('theme');
+        if (!t) t = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+        document.documentElement.setAttribute('data-theme', t);
+      } catch (e) {}
+    })();
+  </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/css/style.css" />
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>💰</text></svg>" />
+</head>
+<body>
+  <%- include('partials/nav') %>
+
+  <main class="container">
+    <% if (typeof flash !== 'undefined' && flash) { %>
+      <div class="flash flash-<%= flash.type %>">
+        <span><%= flash.message %></span>
+        <button type="button" class="flash-close" onclick="this.parentElement.remove()">×</button>
+      </div>
+    <% } %>
+
+    <%- body %>
+  </main>
+
+  <footer class="site-footer">
+    <span>💰 Monye Track — متتبّع المصروفات والدخل</span>
+  </footer>
+
+  <script>
+    function toggleTheme() {
+      var cur = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+      document.documentElement.setAttribute('data-theme', cur);
+      try { localStorage.setItem('theme', cur); } catch (e) {}
+      updateThemeIcon();
+    }
+    function updateThemeIcon() {
+      var dark = document.documentElement.getAttribute('data-theme') === 'dark';
+      document.querySelectorAll('.theme-toggle').forEach(function (b) {
+        b.textContent = dark ? '☀️' : '🌙';
+        b.title = dark ? 'الوضع النهاري' : 'الوضع الليلي';
+      });
+    }
+    document.addEventListener('DOMContentLoaded', updateThemeIcon);
+  </script>
+
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <% if (typeof pageScript !== 'undefined' && pageScript) { %>
+    <%- pageScript %>
+  <% } %>
+</body>
+</html>

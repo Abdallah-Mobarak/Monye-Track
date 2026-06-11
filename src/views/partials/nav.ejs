@@ -1,0 +1,28 @@
+<header class="navbar">
+  <div class="navbar-inner">
+    <a href="/" class="brand">💰 <span>Monye Track</span></a>
+
+    <% if (currentUser) { %>
+      <nav class="nav-links">
+        <a href="/dashboard" class="<%= currentPath.startsWith('/dashboard') ? 'active' : '' %>">لوحة التحكم</a>
+        <a href="/transactions" class="<%= currentPath.startsWith('/transactions') ? 'active' : '' %>">المعاملات</a>
+        <a href="/budget" class="<%= currentPath.startsWith('/budget') ? 'active' : '' %>">الميزانية</a>
+        <a href="/goals" class="<%= currentPath.startsWith('/goals') ? 'active' : '' %>">الأهداف</a>
+        <a href="/categories" class="<%= currentPath.startsWith('/categories') ? 'active' : '' %>">التصنيفات</a>
+      </nav>
+      <div class="nav-user">
+        <button type="button" class="btn btn-ghost btn-sm theme-toggle" onclick="toggleTheme()">🌙</button>
+        <span class="user-name">👋 <%= currentUser.name %></span>
+        <form action="/logout" method="POST" class="inline-form">
+          <button type="submit" class="btn btn-ghost btn-sm">خروج</button>
+        </form>
+      </div>
+    <% } else { %>
+      <nav class="nav-links">
+        <button type="button" class="btn btn-ghost btn-sm theme-toggle" onclick="toggleTheme()">🌙</button>
+        <a href="/login" class="<%= currentPath === '/login' ? 'active' : '' %>">دخول</a>
+        <a href="/register" class="btn btn-primary btn-sm">إنشاء حساب</a>
+      </nav>
+    <% } %>
+  </div>
+</header>

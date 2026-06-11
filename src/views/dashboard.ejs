@@ -1,0 +1,183 @@
+<div class="page-head">
+  <div>
+    <h1>لوحة التحكم</h1>
+    <p class="muted">ملخص شهر <strong><%= monthName %></strong></p>
+  </div>
+  <form method="GET" action="/dashboard" class="month-picker">
+    <input type="month" name="month" value="<%= month %>" onchange="this.form.submit()" />
+  </form>
+</div>
+
+<!-- بطاقات الملخص -->
+<section class="cards">
+  <div class="card card-income">
+    <span class="card-label">الدخل</span>
+    <span class="card-value">+<%= h.formatAmount(totals.income) %> <small><%= currentUser.currency %></small></span>
+  </div>
+  <div class="card card-expense">
+    <span class="card-label">المصروفات</span>
+    <span class="card-value">-<%= h.formatAmount(totals.expense) %> <small><%= currentUser.currency %></small></span>
+  </div>
+  <div class="card <%= totals.balanceAfterSaving >= 0 ? 'card-balance-pos' : 'card-balance-neg' %>">
+    <span class="card-label">المتبقّي</span>
+    <span class="card-value"><%= h.formatAmount(totals.balanceAfterSaving) %> <small><%= currentUser.currency %></small></span>
+  </div>
+  <div class="card card-saving">
+    <span class="card-label">اتحوّش الشهر ده</span>
+    <span class="card-value"><%= h.formatAmount(totals.saved) %> <small><%= currentUser.currency %></small></span>
+  </div>
+</section>
+
+<!-- الرسوم البيانية -->
+<section class="charts-grid">
+  <div class="panel">
+    <h2>توزيع المصروفات على التصنيفات</h2>
+    <% if (charts.byCategory.length === 0) { %>
+      <p class="empty">مفيش مصروفات في الشهر ده.</p>
+    <% } else { %>
+      <div class="chart-box"><canvas id="categoryChart"></canvas></div>
+    <% } %>
+  </div>
+  <div class="panel">
+    <h2>الدخل والمصروفات (6 شهور حتى <%= monthName %>)</h2>
+    <div class="chart-box"><canvas id="trendChart"></canvas></div>
+  </div>
+</section>
+
+<!-- أهداف الادّخار -->
+<% if (activeGoals && activeGoals.length) { %>
+<section class="panel">
+  <div class="panel-head">
+    <h2>🎯 أهداف الادّخار</h2>
+    <a href="/goals" class="btn btn-ghost btn-sm">عرض الكل</a>
+  </div>
+  <% activeGoals.forEach(function(g) { var p = g.progress; %>
+    <div class="goal-mini">
+      <div class="goal-mini-top">
+        <a href="/goals/<%= g.id %>"><%= g.name %></a>
+        <span class="muted"><%= h.formatAmount(p.saved) %> / <%= h.formatAmount(p.target) %> · <%= p.percent %>%</span>
+      </div>
+      <div class="progress">
+        <div class="progress-bar" style="width: <%= p.percent %>%; background: <%= g.color %>"></div>
+      </div>
+      <% if (p.requiredMonthly !== null) { %>
+        <span class="muted" style="font-size:.82rem">حوّش <%= h.formatAmount(p.requiredMonthly) %>/شهر للوصول في <%= h.formatDate(g.deadline) %></span>
+      <% } else if (p.overdue) { %>
+        <span class="neg" style="font-size:.82rem">عدّى الموعد — فاضل <%= h.formatAmount(p.remaining) %></span>
+      <% } %>
+    </div>
+  <% }); %>
+</section>
+<% } %>
+
+<!-- أحدث المعاملات -->
+<section class="panel">
+  <div class="panel-head">
+    <h2>أحدث المعاملات</h2>
+    <a href="/transactions" class="btn btn-ghost btn-sm">عرض الكل</a>
+  </div>
+  <% if (recent.length === 0) { %>
+    <p class="empty">لسه مفيش معاملات. <a href="/transactions">ضيف أول معاملة</a> 🚀</p>
+  <% } else { %>
+    <table class="table">
+      <thead>
+        <tr>
+          <th>التاريخ</th>
+          <th>التصنيف</th>
+          <th>الملاحظة</th>
+          <th>النوع</th>
+          <th class="ta-left">المبلغ</th>
+        </tr>
+      </thead>
+      <tbody>
+        <% recent.forEach(function(t) { %>
+          <tr>
+            <td><%= h.formatDate(t.occurred_on) %></td>
+            <td>
+              <% if (t.category_name) { %>
+                <span class="chip" style="--chip:<%= t.category_color %>"><%= t.category_name %></span>
+              <% } else { %>
+                <span class="muted">—</span>
+              <% } %>
+            </td>
+            <td><%= t.note || '' %></td>
+            <td>
+              <span class="badge badge-<%= t.type %>"><%= t.type === 'income' ? 'دخل' : 'مصروف' %></span>
+            </td>
+            <td class="ta-left <%= t.type === 'income' ? 'pos' : 'neg' %>">
+              <%= t.type === 'income' ? '+' : '-' %><%= h.formatAmount(t.amount) %>
+            </td>
+          </tr>
+        <% }); %>
+      </tbody>
+    </table>
+  <% } %>
+</section>
+
+<script id="chart-data" type="application/json"><%- JSON.stringify(charts) %></script>
+<script>
+  document.addEventListener('DOMContentLoaded', function () {
+    var data = JSON.parse(document.getElementById('chart-data').textContent);
+
+    // نخلّي ألوان نصوص وخطوط الرسوم تتبع الثيم (مهم للدارك مود)
+    var css = getComputedStyle(document.documentElement);
+    var textColor = css.getPropertyValue('--text').trim() || '#666';
+    var surfaceColor = css.getPropertyValue('--surface').trim() || '#fff';
+    Chart.defaults.color = textColor;
+    Chart.defaults.borderColor = css.getPropertyValue('--border').trim() || '#e8ecf3';
+    Chart.defaults.font.family = 'Cairo';
+
+    // رسم دائري لتوزيع المصروفات
+    var catEl = document.getElementById('categoryChart');
+    if (catEl && data.byCategory.length) {
+      new Chart(catEl, {
+        type: 'doughnut',
+        data: {
+          labels: data.byCategory.map(function (c) { return c.name; }),
+          datasets: [{
+            data: data.byCategory.map(function (c) { return c.total; }),
+            backgroundColor: data.byCategory.map(function (c) { return c.color; }),
+            borderWidth: 2,
+            borderColor: surfaceColor,
+          }],
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { position: 'bottom', labels: { font: { family: 'Cairo' } } } },
+        },
+      });
+    }
+
+    // رسم عمودي لاتجاه الدخل/المصروفات
+    var trendEl = document.getElementById('trendChart');
+    if (trendEl) {
+      new Chart(trendEl, {
+        type: 'bar',
+        data: {
+          labels: data.trend.map(function (t) { return t.label; }),
+          datasets: [
+            {
+              label: 'الدخل',
+              data: data.trend.map(function (t) { return t.income; }),
+              backgroundColor: '#00b894',
+              borderRadius: 6,
+            },
+            {
+              label: 'المصروفات',
+              data: data.trend.map(function (t) { return t.expense; }),
+              backgroundColor: '#e17055',
+              borderRadius: 6,
+            },
+          ],
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { position: 'bottom', labels: { font: { family: 'Cairo' } } } },
+          scales: { y: { beginAtZero: true } },
+        },
+      });
+    }
+  });
+</script>

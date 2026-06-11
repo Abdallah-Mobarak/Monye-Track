@@ -1,0 +1,68 @@
+<div class="page-head">
+  <h1>التصنيفات</h1>
+</div>
+
+<!-- فورم إضافة تصنيف -->
+<section class="panel">
+  <h2>➕ إضافة تصنيف</h2>
+  <form action="/categories" method="POST" class="form-row">
+    <label class="field field-grow">
+      <span>الاسم</span>
+      <input type="text" name="name" required maxlength="80" placeholder="مثال: قهوة، إيجار، فريلانس..." />
+    </label>
+    <label class="field">
+      <span>النوع</span>
+      <select name="type">
+        <option value="expense">مصروف</option>
+        <option value="income">دخل</option>
+      </select>
+    </label>
+    <label class="field">
+      <span>اللون</span>
+      <input type="color" name="color" value="#6c5ce7" />
+    </label>
+    <button type="submit" class="btn btn-primary">إضافة</button>
+  </form>
+</section>
+
+<div class="charts-grid">
+  <!-- تصنيفات المصروفات -->
+  <section class="panel">
+    <h2>تصنيفات المصروفات</h2>
+    <% if (expenseCategories.length === 0) { %>
+      <p class="empty">مفيش تصنيفات مصروفات.</p>
+    <% } else { %>
+      <ul class="cat-list">
+        <% expenseCategories.forEach(function(c) { %>
+          <li>
+            <span class="chip" style="--chip:<%= c.color %>"><%= c.name %></span>
+            <form action="/categories/<%= c.id %>?_method=DELETE" method="POST" class="inline-form"
+                  onsubmit="return confirm('حذف التصنيف؟ المعاملات المرتبطة هتبقى بدون تصنيف.');">
+              <button type="submit" class="btn btn-danger btn-xs">حذف</button>
+            </form>
+          </li>
+        <% }); %>
+      </ul>
+    <% } %>
+  </section>
+
+  <!-- تصنيفات الدخل -->
+  <section class="panel">
+    <h2>تصنيفات الدخل</h2>
+    <% if (incomeCategories.length === 0) { %>
+      <p class="empty">مفيش تصنيفات دخل.</p>
+    <% } else { %>
+      <ul class="cat-list">
+        <% incomeCategories.forEach(function(c) { %>
+          <li>
+            <span class="chip" style="--chip:<%= c.color %>"><%= c.name %></span>
+            <form action="/categories/<%= c.id %>?_method=DELETE" method="POST" class="inline-form"
+                  onsubmit="return confirm('حذف التصنيف؟ المعاملات المرتبطة هتبقى بدون تصنيف.');">
+              <button type="submit" class="btn btn-danger btn-xs">حذف</button>
+            </form>
+          </li>
+        <% }); %>
+      </ul>
+    <% } %>
+  </section>
+</div>

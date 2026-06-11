@@ -1,0 +1,137 @@
+<div class="page-head">
+  <div>
+    <h1>📊 الميزانية اليومية</h1>
+    <p class="muted">شهر <strong><%= monthLabelStr %></strong> · يوم <%= clock.dayOfMonth %> من <%= clock.daysInMonth %> · فاضل <%= clock.daysLeft %> يوم</p>
+  </div>
+</div>
+
+<% if (!hasAnyBudget) { %>
+  <section class="panel">
+    <p class="empty">لسه ما حددتش ميزانية. حدد ميزانية شهرية (إجمالية أو لكل فئة) من الجدول تحت، وهنحسبلك المسموح اليومي وتتبّع صرفك. 👇</p>
+  </section>
+<% } else { %>
+
+<!-- بطاقة النهاردة -->
+<section class="cards">
+  <div class="card card-balance-pos">
+    <span class="card-label">المفروض تصرف النهاردة</span>
+    <span class="card-value"><%= h.formatAmount(overallStats.dailyAllowance) %> <small><%= currentUser.currency %></small></span>
+  </div>
+  <div class="card <%= overallStats.todayDiff < 0 ? 'card-expense' : 'card-income' %>">
+    <span class="card-label">صرفت النهاردة</span>
+    <span class="card-value"><%= h.formatAmount(overallStats.spentToday) %> <small><%= currentUser.currency %></small></span>
+  </div>
+  <div class="card <%= overallStats.todayDiff < 0 ? 'card-balance-neg' : 'card-income' %>">
+    <span class="card-label"><%= overallStats.todayDiff < 0 ? 'زِدت عن اليومي بـ' : 'وفّرت النهاردة' %></span>
+    <span class="card-value"><%= h.formatAmount(Math.abs(overallStats.todayDiff)) %> <small><%= currentUser.currency %></small></span>
+  </div>
+  <div class="card card-count">
+    <span class="card-label">تقدر تصرف كل يوم لباقي الشهر وتفضل مظبوط</span>
+    <span class="card-value"><%= h.formatAmount(overallStats.safeToday) %> <small>/يوم</small></span>
+  </div>
+</section>
+
+<!-- ملخص الشهر الإجمالي -->
+<section class="panel">
+  <h2>إجمالي الشهر</h2>
+  <div class="goal-amounts" style="font-size:1.2rem">
+    صرفت <strong class="<%= overallStats.overBudget ? 'neg' : '' %>"><%= h.formatAmount(overallStats.spentMonth) %></strong>
+    <span class="muted">من ميزانية <%= h.formatAmount(overallBudget) %> <%= currentUser.currency %></span>
+  </div>
+  <div class="progress" style="height:14px">
+    <div class="progress-bar bar-<%= overallStats.status %>" style="width: <%= overallStats.percent %>%"></div>
+  </div>
+  <div class="progress-meta">
+    <span><strong><%= overallStats.rawPercent %>%</strong></span>
+    <span class="<%= overallStats.remaining < 0 ? 'neg' : 'muted' %>">
+      <%= overallStats.remaining < 0 ? 'تجاوزت بـ ' + h.formatAmount(Math.abs(overallStats.remaining)) : 'فاضل ' + h.formatAmount(overallStats.remaining) %>
+    </span>
+  </div>
+  <div class="goal-stats">
+    <div class="stat">📈 المفروض صرفت لحد دلوقتي: <strong><%= h.formatAmount(overallStats.expectedByNow) %></strong></div>
+    <% if (overallStats.pace > 0) { %>
+      <div class="stat neg">⚠️ بتصرف أسرع من اللازم بـ <%= h.formatAmount(overallStats.pace) %></div>
+    <% } else { %>
+      <div class="stat pos">✅ ماشي في المسار — موفّر <%= h.formatAmount(Math.abs(overallStats.pace)) %> عن الوتيرة</div>
+    <% } %>
+  </div>
+</section>
+
+<!-- تفصيل الفئات -->
+<section class="panel">
+  <h2>تفصيل الفئات</h2>
+  <table class="table budget-table">
+    <thead>
+      <tr>
+        <th>الفئة</th>
+        <th class="ta-center">المسموح/يوم</th>
+        <th class="ta-center">صرفت النهاردة</th>
+        <th class="ta-center">صرفت الشهر</th>
+        <th class="ta-center">لحد دلوقتي</th>
+        <th class="ta-center">فاضل</th>
+        <th>التقدّم</th>
+      </tr>
+    </thead>
+    <tbody>
+      <% categoryStats.forEach(function(row) { var s = row.stats; %>
+        <% if (row.budget > 0) { %>
+        <tr>
+          <td><span class="chip" style="--chip:<%= row.category.color %>"><%= row.category.name %></span></td>
+          <td class="ta-center"><%= h.formatAmount(s.dailyAllowance) %></td>
+          <td class="ta-center <%= s.todayDiff < 0 ? 'neg' : '' %>"><%= h.formatAmount(s.spentToday) %></td>
+          <td class="ta-center <%= s.overBudget ? 'neg' : '' %>"><%= h.formatAmount(s.spentMonth) %></td>
+          <td class="ta-center">
+            <% if (s.pace > 0) { %>
+              <span class="badge badge-expense">زِدت +<%= h.formatAmount(s.pace) %></span>
+            <% } else { %>
+              <span class="badge badge-income">موفّر <%= h.formatAmount(Math.abs(s.pace)) %></span>
+            <% } %>
+            <br><span class="muted" style="font-size:.72rem">المفروض <%= h.formatAmount(s.expectedByNow) %></span>
+          </td>
+          <td class="ta-center <%= s.remaining < 0 ? 'neg' : 'pos' %>"><%= h.formatAmount(s.remaining) %></td>
+          <td style="min-width:140px">
+            <div class="progress"><div class="progress-bar bar-<%= s.status %>" style="width: <%= s.percent %>%"></div></div>
+            <span class="muted" style="font-size:.78rem"><%= s.rawPercent %>% من <%= h.formatAmount(row.budget) %></span>
+          </td>
+        </tr>
+        <% } %>
+      <% }); %>
+    </tbody>
+  </table>
+  <% if (!categoryStats.some(function(r){ return r.budget > 0; })) { %>
+    <p class="empty">مفيش فئات بميزانية لسه. حددها من تحت 👇</p>
+  <% } %>
+</section>
+
+<% } %>
+
+<!-- فورم تحديد الميزانيات -->
+<section class="panel">
+  <h2>⚙️ تحديد الميزانية الشهرية</h2>
+  <p class="muted" style="margin-bottom:16px">اكتب المبالغ <strong>شهريًا</strong> — والسيستم يحسب اليومي والمسموح صرفه تلقائيًا. سيبها فاضية أو صفر لإلغاء ميزانية الفئة.</p>
+  <form action="/budget" method="POST" class="form">
+    <label class="field" style="max-width:320px">
+      <span>الميزانية الإجمالية الشهرية (اختياري)</span>
+      <input type="number" name="overall_budget" step="0.01" min="0" value="<%= overall !== null ? overall : '' %>" placeholder="لو سايبها فاضية هنجمّع ميزانيات الفئات" />
+    </label>
+
+    <table class="table">
+      <thead><tr><th>الفئة</th><th>الميزانية الشهرية</th></tr></thead>
+      <tbody>
+        <% categoryStats.forEach(function(row) { %>
+          <tr>
+            <td><span class="chip" style="--chip:<%= row.category.color %>"><%= row.category.name %></span></td>
+            <td>
+              <input type="number" name="budget[c<%= row.category.id %>]" step="0.01" min="0"
+                     value="<%= row.budget > 0 ? row.budget : '' %>" placeholder="0" style="max-width:180px" />
+            </td>
+          </tr>
+        <% }); %>
+      </tbody>
+    </table>
+
+    <div class="form-actions">
+      <button type="submit" class="btn btn-primary">حفظ الميزانية</button>
+    </div>
+  </form>
+</section>

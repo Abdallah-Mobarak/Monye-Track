@@ -1,0 +1,48 @@
+<div class="page-head">
+  <h1>تعديل معاملة</h1>
+  <a href="/transactions" class="btn btn-ghost btn-sm">رجوع</a>
+</div>
+
+<section class="panel panel-narrow">
+  <form action="/transactions/<%= txn.id %>?_method=PUT" method="POST" class="form">
+    <label class="field">
+      <span>النوع</span>
+      <select name="type">
+        <option value="expense" <%= txn.type === 'expense' ? 'selected' : '' %>>مصروف</option>
+        <option value="income" <%= txn.type === 'income' ? 'selected' : '' %>>دخل</option>
+      </select>
+    </label>
+
+    <label class="field">
+      <span>المبلغ</span>
+      <input type="number" name="amount" step="0.01" min="0.01" value="<%= txn.amount %>" required />
+    </label>
+
+    <label class="field">
+      <span>التصنيف</span>
+      <select name="category_id">
+        <option value="">— بدون —</option>
+        <% categories.forEach(function(c) { %>
+          <option value="<%= c.id %>" <%= txn.category_id === c.id ? 'selected' : '' %>>
+            <%= c.name %> (<%= c.type === 'income' ? 'دخل' : 'مصروف' %>)
+          </option>
+        <% }); %>
+      </select>
+    </label>
+
+    <label class="field">
+      <span>التاريخ</span>
+      <input type="date" name="occurred_on" value="<%= h.formatDate(txn.occurred_on) %>" required />
+    </label>
+
+    <label class="field">
+      <span>ملاحظة</span>
+      <input type="text" name="note" maxlength="255" value="<%= txn.note || '' %>" placeholder="تفاصيل (اختياري)" />
+    </label>
+
+    <div class="form-actions">
+      <button type="submit" class="btn btn-primary">حفظ التعديلات</button>
+      <a href="/transactions" class="btn btn-ghost">إلغاء</a>
+    </div>
+  </form>
+</section>
